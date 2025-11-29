@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>뇌 청소 방어작전</title>
+    <style>
+        /* 다크/심플 테마 유지 */
+        body { 
+            font-family: 'Malgun Gothic', sans-serif; text-align: center; background-color: #222; 
+            padding: 10px; color: #fff; margin: 0; word-break: keep-all; user-select: none;
+            /* 수정: 스크롤 가능하도록 변경 */
+            overflow-y: auto; 
+            touch-action: manipulation;
+        }
+        .container { 
+            max-width: 600px; margin: 0 auto; background: #333; padding: 20px 15px; 
+            border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); 
+            /* 수정: 높이가 내용에 따라 늘어나도록 변경 */
+            position: relative; 
+            min-height: 95vh; /* 최소 높이는 유지하되 */
+            height: auto;     /* 내용이 많으면 늘어남 */
+            display: flex; flex-direction: column; 
+        }
+        
+        h1 { color: #fff; margin-bottom: 15px; font-size: 22px; line-height: 1.3; font-weight: bold; }
+        
+        .input-group { margin: 12px 0; text-align: left; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 14px; color: #ccc; }
+        input, select { 
+            padding: 12px; font-size: 16px; width: 100%; border: 1px solid #555; 
+            border-radius: 5px; box-sizing: border-box; background: #444; color: #fff;
+        }
+        
+        button.main-btn { 
+            background-color: #3498db; color: white; border: none; cursor: pointer; border-radius: 8px; 
+            padding: 15px; font-size: 18px; width: 100%; margin-top: 15px; font-weight: bold; 
+            box-shadow: 0 4px 0 #2980b9; transition: transform 0.1s;
+        }
+        button.main-btn:active { transform: translateY(4px); box-shadow: none; }
+        
+        .hidden { display: none !important; }
+
+        /* 게임 화면 */
+        #game-area {
+            /* 수정: 게임 화면 높이 고정 (게임 중엔 스크롤 안 생기게) */
+            height: 400px; 
+            width: 100%;
+            position: relative; border: 2px solid #555; border-radius: 10px;
+            background-color: #000; overflow: hidden; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; margin-bottom: 10px;
+        }
+
+        /* 중앙 알파벳 */
+        #letter-display {
+            font-size: 130px; font-weight: 900; color: #fff; 
+            z-index: 200; text-shadow: 0 0 10px #000; pointer-events: none; margin-bottom: 20px;
+        }
+
+        /* 먼지 (고정) */
+        .dust {
+            position: absolute; width: 70px; height: 70px; 
+            background: transparent; border: none;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 55px; cursor: pointer; z-index: 100; 
+        }
+        .dust::after { content: "💎"; filter: drop-shadow(0 0 5px cyan); } 
+
+        #control-panel { 
+            height: 100px; display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            margin-bottom: 5px; z-index: 300;
+        }
+        
+        #match-btn {
+            background-color: #e74c3c; color: white; border: none; border-radius: 10px;
+            height: 65px; width: 100%; font-size: 24px; font-weight: bold;
+            box-shadow: 0 6px 0 #c0392b; cursor: pointer; margin-bottom: 5px;
+        }
+        #match-btn:active { transform: translateY(6px); box-shadow: none; }
+
+        /* 힌트 */
+        #tutorial-hint {
+            height: 25px; font-size: 20px; font-weight: 900; color: #2ecc71;
+            text-shadow: 0 0 5px #000; visibility: hidden; margin-top: 5px;
+        }
+
+        /* 연습 기록창 */
+        #tutorial-history-box {
+            width: 100%; background: #2a2a2a; padding: 8px; box-sizing: border-box;
+            text-align: center; border-radius: 10px; border: 1px solid #555;
+            margin-top: 5px;
+        }
+        #tutorial-history-text { 
+            font-size: 24px; color: #fff; font-weight: bold; letter-spacing: 2px; 
+            white-space: nowrap; overflow: hidden; 
+        }
+
+        /* 핵심 규칙 텍스트 */
+        #core-rule-text {
+            font-size: 15px; color: #f1c40f; font-weight: bold; margin-top: 5px;
+            text-align: center; width: 100%; padding: 5px; 
+            background: rgba(0,0,0,0.5); border-radius: 5px;
+        }
+
+        #game-header { display: flex; justify-content: space-between; font-size: 14px; color: #aaa; margin-bottom: 10px; }
+        .stat-box { background: #444; padding: 5px 10px; border-radius: 5px; }
+
+        .result-box {
+            text-align: left; background: #444; padding: 15px; 
+            border-radius: 10px; margin-bottom: 10px; font-size: 15px; line-height: 1.6; color: #eee;
+        }
+        .score-display {
+            text-align: center; font-size: 50px; font-weight: 900; margin: 10px 0; color: #f1c40f;
+        }
+        .rank-badge {
+            display: inline-block; background: #e74c3c; color: white; padding: 5px 15px;
+            border-radius: 20px; font-size: 18px; font-weight: bold; margin-bottom: 5px;
+        }
+        
+        /* 점수 안내 스타일 */
+        .score-guide {
+            background: #2a2a2a; color: #bbb; padding: 10px; border-radius: 8px;
+            font-size: 13px; text-align: left; margin-bottom: 10px; border: 1px solid #555;
+        }
+        
+        .final-msg {
+            background: #d35400; color: #fff; padding: 15px; border-radius: 10px;
+            font-weight: bold; font-size: 18px; margin-top: 10px; border: 2px solid #e67e22;
+        }
+
+        .highlight-rule {
+            font-size: 22px; color: #ff4757; font-weight: 900; 
+            background: rgba(255, 255, 255, 0.1); padding: 5px 10px; border-radius: 8px;
+            display: inline-block; margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div id="step-survey">
+        <h1>🧠 뇌 청소 방어작전<br>(Dual-Task N-Back)</h1>
+        <div class="input-group"><label>학번</label><input type="text" id="student-id" placeholder="예: 20513"></div>
+        <div class="input-group"><label>이름</label><input type="text" id="name" placeholder="이름 입력"></div>
+        <div class="input-group"><label>어젯밤 잠든 시각</label><select id="bed-time"><option value="">선택해주세요</option><option value="no_sleep">🔥 밤샘 (안 잤음)</option></select></div>
+        <div class="input-group"><label>오늘 기상 시각</label>
+            <select id="wake-time">
+                <option value="">선택해주세요</option>
+                <option value="no_sleep">🔥 밤샘 (안 잤음)</option>
+            </select>
+        </div>
+        <div class="input-group"><label>카페인 섭취</label><select id="caffeine"><option value="">선택해주세요</option><option value="X">안 마심</option><option value="O">마심</option></select></div>
+        <button class="main-btn" onclick="processSurvey()">작전 개시</button>
+    </div>
+
+    <div id="step-instruction" class="hidden">
+        <h1>📜 테스트 규칙!!<br><span style="font-size:16px; color:#e74c3c;">꼼꼼히 읽으세요!!!</span></h1>
+        <div style="background:#444; padding:15px; border-radius:10px; text-align:left; font-size:15px; margin-bottom:15px; line-height:1.6;">
+            <strong>[미션 목표]</strong><br>
+            노폐물이 뇌를 공격하는 상황에서 기억을 유지하세요!<br><br>
+            <strong>[행동 수칙]</strong><br>
+            1. 💎<strong>먼지(노폐물)</strong>가 뜨면 터치해서 치우세요.<br>
+            2. 글자를 기억하세요.<br>
+            3. 현재 글자가<br>
+            <div style="text-align:center;">
+                <span class="highlight-rule">"2번째 전"</span>과 같으면<br>
+                <span style="color:#e74c3c; font-weight:bold;">빨간 버튼</span>을 누르세요!
+            </div>
+        </div>
+        <div style="font-size:13px; color:#aaa; margin-bottom:10px;">
+            ※ 연습(10회) 후 본 게임이 시작됩니다.<br>
+            ※ 연습 때는 순서와 힌트가 화면에 나옵니다.
+        </div>
+        <button class="main-btn" onclick="startTutorial()">연습 시작</button>
+    </div>
+
+    <div id="step-game" class="hidden">
+        <div id="game-header">
+            <div class="stat-box">진행: <span id="progress">0</span></div>
+            <div class="stat-box">점수: <span id="live-score">0</span></div>
+        </div>
+        
+        <div id="game-area">
+            <div id="letter-display"></div>
+        </div>
+        
+        <div id="control-panel">
+            <button id="match-btn" onclick="checkMatch()">🔴 똑같다! (Match)</button>
+            <div id="tutorial-hint">🟢 지금 누르세요!</div>
+        </div>
+
+        <div id="tutorial-history-box" class="hidden">
+            <span id="tutorial-history-label">나온 순서 (기억하세요!)</span>
+            <div id="tutorial-history-text"></div>
+        </div>
+
+        <div id="core-rule-text" class="hidden">
+            핵심: 두번째 전의 알파벳과 같은 알파벳 고르기
+        </div>
+    </div>
+
+    <div id="step-result" class="hidden">
+        <h1>📊 최종 작전 결과</h1>
+        
+        <div style="text-align:center; margin-bottom:15px;">
+            <div id="rank-loading" style="font-size:18px; color:#aaa;">등수 계산 중...</div>
+            <div id="rank-display" class="hidden">
+                <span style="background:#e74c3c; padding:5px 10px; border-radius:10px; font-weight:bold;">현재 순위</span>
+                <br>
+                <span id="rank-val" style="font-size:30px; font-weight:900; color:#fff;"></span>
+            </div>
+            <div class="score-display"><span id="final-score">0</span>점</div>
+        </div>
+
+        <div class="result-box">
+            <p><strong>학번/이름:</strong> <span id="res-info"></span></p>
+            <p><strong>수면 시간:</strong> <span id="res-sleep"></span></p>
+            <p><strong>깨어있는 시간:</strong> <span id="res-awake"></span></p>
+            <hr style="border-color:#555;">
+            <p>📝 총 문제: <span id="res-total">0</span>개</p>
+            <p>⭕ 정답(맞춤): <span id="res-correct" style="color:#f1c40f; font-weight:bold;">0</span>개</p>
+            <p>❌ 오답/놓침: <span id="res-wrong" style="color:#ff4757; font-weight:bold;">0</span>개</p>
+            <p>🧹 청소한 노폐물: <span id="res-dust" style="color:#2ecc71; font-weight:bold;">0</span>개</p>
+            <p style="margin-top:5px; font-size:14px; color:#aaa;">(기억 정확도: <span id="res-acc">0</span>%)</p>
+        </div>
+        
+        <div class="score-guide">
+            <strong>[점수 산출 방법]</strong><br>
+            ✅ 기억 정답: +50점 (정확성)<br>
+            ✅ 먼지 청소: +5점 (성실성)<br>
+            ❌ 기억 오답/놓침: -30점 (패널티)<br>
+            <hr style="border:0; border-top:1px dashed #555; margin:5px 0;">
+            🏆 <strong>이론상 만점: 650점</strong>
+        </div>
+        
+        <div class="final-msg">
+            ⛔ 이 화면에서 나가지 말고<br>
+            진행자에게 이 화면을 보여주세요!!!
+        </div>
+        <div id="loading" class="hidden" style="color:#3498db; margin-top:10px; padding-bottom: 30px;">데이터 전송 중...</div>
+    </div>
+</div>
+
+<script>
+    // ★ 구글 앱스 스크립트 URL (기존 URL 사용) ★
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyIEc_i7GKTSg4jvwWT7v0Z2FtUW8XHR7VjHg3u12QGo2V4Q2KHhjqOq4vIvkJZIIogOg/exec"; 
+
+    // [고정 데이터]
+    const TUTORIAL_SEQ = ['A', 'B', 'A', 'C', 'A', 'C', 'D', 'E', 'D', 'F'];
+    const MAIN_SEQ = [
+        'K', 'P', 'K', 'O', 'T', 'O', 'H', 'H', 'A', 'H', 
+        'B', 'L', 'B', 'M', 'B', 'Q', 'X', 'Q', 'S', 'V', 
+        'S', 'Z', 'Y', 'Z', 'R'
+    ]; 
+
+    // 먼지 위치
+    const DUST_POSITIONS = [
+        {t:20, l:20}, {t:80, l:80}, {t:20, l:80}, {t:80, l:20}, 
+        {t:30, l:30}, {t:70, l:70}, {t:30, l:70}, {t:70, l:30},
+        {t:15, l:50}, {t:85, l:50}, {t:50, l:15}, {t:50, l:85},
+        {t:25, l:40}, {t:75, l:60}, {t:40, l:25}, {t:60, l:75},
+        {t:30, l:50}, {t:70, l:50}, {t:50, l:30}, {t:50, l:70},
+        {t:15, l:25}, {t:85, l:75}, {t:25, l:15}, {t:75, l:85},
+        {t:35, l:35}, {t:65, l:65}, {t:35, l:65}, {t:65, l:35},
+        {t:20, l:50}, {t:80, l:50}, {t:50, l:20}, {t:50, l:80},
+        {t:15, l:30}, {t:85, l:70}, {t:30, l:15}, {t:70, l:85},
+        {t:40, l:40}, {t:60, l:60}, {t:40, l:60}, {t:60, l:40},
+        {t:25, l:50}, {t:75, l:50}, {t:50, l:25}, {t:50, l:75},
+        {t:15, l:40}, {t:85, l:60}, {t:40, l:15}, {t:60, l:85},
+        {t:30, l:30}, {t:70, l:70}
+    ];
+
+    let userData = {};
+    let isTutorial = false;
+    let sequence = [];
+    let currentStep = 0;
+    let totalSteps = 0;
+    
+    const N_BACK = 2; 
+    const LETTER_SPEED = 2000; 
+    let score = { hits: 0, falseAlarms: 0, misses: 0, dustCleared: 0 };
+    let gameInterval;
+    let currentLetter = '';
+    let responseGiven = false; 
+
+    // --- 초기화 ---
+    window.onload = function() {
+        const bedSelect = document.getElementById('bed-time');
+        for(let h=18; h<24; h++) addOption(bedSelect, h); 
+        for(let h=0; h<6; h++) addOption(bedSelect, h);
+        
+        const wakeSelect = document.getElementById('wake-time');
+        for(let h=4; h<=9; h++) addOption(wakeSelect, h);
+    };
+
+    function addOption(select, h) {
+        for(let min=0; min<60; min+=30) {
+            let hh = h.toString().padStart(2, '0');
+            let mm = min.toString().padStart(2, '0');
+            let t = hh + ":" + mm;
+            let opt = document.createElement('option');
+            opt.value = t; opt.text = t; 
+            select.appendChild(opt);
+        }
+    }
+
+    function processSurvey() {
+        const stdId = document.getElementById('student-id').value;
+        const name = document.getElementById('name').value;
+        const bedTime = document.getElementById('bed-time').value;
+        const wakeTime = document.getElementById('wake-time').value;
+        const caffeine = document.getElementById('caffeine').value;
+        
+        if(!stdId || !name || !bedTime || !wakeTime || !caffeine) { alert("모든 항목을 입력해주세요."); return; }
+        
+        let sleepDuration = 0;
+        let awakeStr = "";
+
+        if (bedTime === "no_sleep" || wakeTime === "no_sleep") {
+            sleepDuration = 0;
+            awakeStr = "24시간 이상 (밤샘)";
+        } else {
+            let bedParts = bedTime.split(':').map(Number);
+            let wakeParts = wakeTime.split(':').map(Number);
+            let bedMins = bedParts[0] * 60 + bedParts[1];
+            let wakeMins = wakeParts[0] * 60 + wakeParts[1];
+            if (bedMins > wakeMins) sleepDuration = ((1440 - bedMins) + wakeMins) / 60;
+            else sleepDuration = (wakeMins - bedMins) / 60;
+
+            let now = new Date();
+            let wakeDate = new Date();
+            wakeDate.setHours(wakeParts[0], wakeParts[1], 0);
+            if(wakeDate > now) wakeDate.setDate(wakeDate.getDate() - 1);
+            let awakeHours = ((now - wakeDate) / 1000 / 3600).toFixed(1);
+            awakeStr = awakeHours + " 시간";
+        }
+
+        let now = new Date();
+        let surveyTimeStr = now.getHours().toString().padStart(2,'0') + ":" + now.getMinutes().toString().padStart(2,'0');
+
+        userData = { 
+            stdId, name, 
+            sleep: sleepDuration.toFixed(1), 
+            wakeTime, caffeine, awakeTime: awakeStr,
+            surveyTime: surveyTimeStr
+        };
+
+        document.getElementById('step-survey').classList.add('hidden');
+        document.getElementById('step-instruction').classList.remove('hidden');
+    }
+
+    // --- 게임 로직 ---
+    function startTutorial() {
+        isTutorial = true;
+        setupGame(); 
+        document.getElementById('step-instruction').classList.add('hidden');
+        document.getElementById('step-game').classList.remove('hidden');
+        document.getElementById('tutorial-history-box').classList.remove('hidden');
+        document.getElementById('core-rule-text').classList.remove('hidden'); 
+        gameLoop();
+    }
+
+    function startGame() {
+        isTutorial = false;
+        setupGame(); 
+        document.getElementById('tutorial-history-box').classList.add('hidden');
+        document.getElementById('core-rule-text').classList.add('hidden'); 
+        alert("연습 종료! 실전 시작합니다.");
+        gameLoop();
+    }
+
+    function setupGame() {
+        currentStep = 0;
+        if (isTutorial) {
+            sequence = [...TUTORIAL_SEQ]; 
+            totalSteps = sequence.length;
+        } else {
+            sequence = [...MAIN_SEQ]; 
+            totalSteps = sequence.length;
+        }
+        
+        score = { hits: 0, falseAlarms: 0, misses: 0, dustCleared: 0 };
+        document.getElementById('live-score').innerText = 0;
+        document.getElementById('tutorial-history-text').innerText = ""; 
+        document.getElementById('tutorial-hint').style.visibility = 'hidden';
+        
+        const area = document.getElementById('game-area');
+        let dusts = document.querySelectorAll('.dust');
+        dusts.forEach(d => d.remove());
+    }
+
+    function gameLoop() {
+        if (currentStep >= totalSteps) { endGame(); return; }
+
+        if (currentStep > 0 && !responseGiven && isMatch(currentStep - 1)) {
+            score.misses++;
+            updateLiveScore(); 
+        }
+
+        responseGiven = false;
+        currentLetter = sequence[currentStep];
+        
+        document.getElementById('letter-display').innerText = currentLetter;
+        document.getElementById('progress').innerText = (currentStep + 1) + " / " + totalSteps;
+        
+        if (isTutorial) {
+            updateTutorialUI();
+        }
+
+        spawnDust(); 
+        
+        currentStep++;
+        clearInterval(gameInterval);
+        gameInterval = setTimeout(gameLoop, LETTER_SPEED);
+    }
+
+    function updateTutorialUI() {
+        let historyHTML = "";
+        let currentIndex = currentStep; 
+        let isMatchMoment = (currentIndex >= N_BACK && sequence[currentIndex] === sequence[currentIndex - N_BACK]);
+
+        for(let i=0; i<=currentIndex; i++) {
+            let char = sequence[i];
+            let style = "";
+            if (isMatchMoment) {
+                if (i === currentIndex || i === currentIndex - N_BACK) {
+                    style = "color:#ff4757; font-weight:900; font-size:1.2em;";
+                }
+            }
+            historyHTML += `<span style="${style}">${char}</span> `;
+            if(i < currentIndex) historyHTML += "- ";
+        }
+
+        document.getElementById('tutorial-history-text').innerHTML = historyHTML;
+
+        if (isMatchMoment) {
+            document.getElementById('tutorial-hint').style.visibility = 'visible';
+        } else {
+            document.getElementById('tutorial-hint').style.visibility = 'hidden';
+        }
+    }
+
+    function isMatch(index) {
+        if (index < N_BACK) return false;
+        return sequence[index] === sequence[index - N_BACK];
+    }
+
+    function checkMatch() {
+        if (responseGiven) return; 
+        responseGiven = true;
+        
+        document.getElementById('tutorial-hint').style.visibility = 'hidden';
+
+        if (isMatch(currentStep - 1)) {
+            score.hits++;
+            pulseButton('#2ecc71');
+        } else {
+            score.falseAlarms++;
+            pulseButton('#e74c3c'); 
+        }
+        updateLiveScore();
+    }
+
+    function pulseButton(color) {
+        const btn = document.getElementById('match-btn');
+        btn.style.backgroundColor = color;
+        setTimeout(() => btn.style.backgroundColor = '#e74c3c', 200);
+    }
+
+    function spawnDust() {
+        const area = document.getElementById('game-area');
+        
+        if (isTutorial) {
+            createSingleDust({ t: Math.random()*80, l: Math.random()*80 });
+            createSingleDust({ t: Math.random()*80, l: Math.random()*80 });
+        } else {
+            let baseIdx = (currentStep) * 2; 
+            if (baseIdx >= 0 && baseIdx < DUST_POSITIONS.length) createSingleDust(DUST_POSITIONS[baseIdx]);
+            if (baseIdx + 1 >= 0 && baseIdx + 1 < DUST_POSITIONS.length) createSingleDust(DUST_POSITIONS[baseIdx+1]);
+        }
+    }
+
+    function createSingleDust(pos) {
+        const area = document.getElementById('game-area');
+        const dust = document.createElement('div');
+        dust.className = 'dust';
+        dust.style.top = pos.t + '%';
+        dust.style.left = pos.l + '%';
+        
+        const removeDust = (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if(dust.parentNode) dust.remove();
+            score.dustCleared++;
+            updateLiveScore();
+        };
+        dust.onmousedown = removeDust; dust.ontouchstart = removeDust;
+        area.appendChild(dust);
+    }
+
+    function updateLiveScore() {
+        // 수정된 점수 공식 (먼지 5점), 0점 제한 해제 (음수 허용)
+        let s = (score.hits * 50) + (score.dustCleared * 5) - (score.falseAlarms * 30) - (score.misses * 30);
+        document.getElementById('live-score').innerText = s;
+        return s;
+    }
+
+    function endGame() {
+        clearInterval(gameInterval);
+        if (isTutorial) { startGame(); return; }
+
+        document.getElementById('step-game').classList.add('hidden');
+        document.getElementById('step-result').classList.remove('hidden');
+
+        let totalTargets = 0;
+        for(let i=0; i<totalSteps; i++) { if(isMatch(i)) totalTargets++; }
+        let accuracy = totalTargets > 0 ? Math.round((score.hits / totalTargets) * 100) : 0;
+        
+        let finalScore = updateLiveScore();
+
+        document.getElementById('res-info').innerText = userData.stdId + " " + userData.name;
+        document.getElementById('res-sleep').innerText = userData.sleep + " 시간";
+        document.getElementById('res-awake').innerText = userData.awakeTime;
+        
+        document.getElementById('res-total').innerText = totalSteps;
+        document.getElementById('res-correct').innerText = score.hits;
+        document.getElementById('res-wrong').innerText = (score.falseAlarms + score.misses);
+        
+        document.getElementById('res-acc').innerText = accuracy;
+        document.getElementById('res-dust').innerText = score.dustCleared;
+        
+        document.getElementById('final-score').innerText = finalScore;
+
+        sendData(accuracy, score.dustCleared, finalScore);
+    }
+
+    function sendData(acc, dust, score) {
+        if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.length < 10) return;
+        document.getElementById('loading').classList.remove('hidden');
+
+        const payload = {
+            name: userData.stdId + "_" + userData.name, 
+            sleep: userData.sleep,
+            wakeUpTime: userData.wakeTime,
+            caffeine: userData.caffeine,
+            surveyTime: userData.surveyTime, 
+            timeDiff: userData.awakeTime,
+            avgCon: acc,       
+            avgIncon: dust,    
+            interference: score, 
+            totalErrors: (score.falseAlarms + score.misses), // 오답수 합계 전송
+            resultText: "Score: " + score
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST", 
+            body: JSON.stringify(payload)
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('loading').style.color = "#2ecc71";
+            document.getElementById('loading').innerText = "✅ 저장 완료!";
+            
+            if(data.rank) {
+                document.getElementById('rank-loading').classList.add('hidden');
+                document.getElementById('rank-display').classList.remove('hidden');
+                document.getElementById('rank-val').innerText = data.rank + "등 / " + data.total + "명";
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById('loading').innerText = "저장 완료 (순위 불러오기 실패)";
+        });
+    }
+</script>
+
+</body>
+</html>
